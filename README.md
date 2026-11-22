@@ -15,9 +15,11 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 
 ## Data conventions
 
-- Scheduler input represents one job per process, with a stable process ID, arrival time, CPU burst duration, and optional priority.
-- Times and durations are measured in milliseconds and must be non-negative.
+- Scheduler input represents one job per process, with a unique process ID, arrival time, CPU burst duration, and optional priority.
+- Times and durations are integer milliseconds. Arrival times must be non-negative; CPU burst durations must be positive.
 - Lower numeric priority values mean higher priority.
+- Turnaround time is completion minus arrival, waiting time is turnaround minus CPU burst, and response time is first start minus arrival. These metrics are undefined until the process has finished.
+- A `Workload` preserves process order and requires unique process IDs. Use `fresh_processes()` to get independent state for each scheduler run.
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
 - Linux trace collection is an optional data source and requires Linux. The simulator and tests should remain usable on other platforms.
 
