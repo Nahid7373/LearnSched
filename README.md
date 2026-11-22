@@ -2,7 +2,7 @@
 
 LearnSched is a Python project for simulating classic CPU scheduling algorithms and evaluating CPU-burst prediction methods.
 
-> **Project status:** Day 1 setup. The simulator and evaluation features are planned; no benchmark results are claimed yet.
+> **Project status:** The process/workload model and classic schedulers are implemented. Prediction and evaluation features are planned; no benchmark results are claimed yet.
 
 ## Planned scope
 
@@ -17,9 +17,11 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 
 - Scheduler input represents one job per process, with a unique process ID, arrival time, CPU burst duration, and optional priority.
 - Times and durations are integer milliseconds. Arrival times must be non-negative; CPU burst durations must be positive.
-- Lower numeric priority values mean higher priority.
+- Lower numeric priority values mean higher priority; Priority scheduling is non-preemptive.
 - Turnaround time is completion minus arrival, waiting time is turnaround minus CPU burst, and response time is first start minus arrival. These metrics are undefined until the process has finished.
 - A `Workload` preserves process order and requires unique process IDs. Use `fresh_processes()` to get independent state for each scheduler run.
+- Each scheduler run uses fresh process copies and returns per-process metrics plus CPU timeline segments. Empty workloads have undefined (`None`) average metrics.
+- FCFS, SJF, and Priority are non-preemptive; SRTF and Round Robin are preemptive. Round Robin requires a positive integer time quantum. Ties preserve arrival order and then input order.
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
 - Linux trace collection is an optional data source and requires Linux. The simulator and tests should remain usable on other platforms.
 
