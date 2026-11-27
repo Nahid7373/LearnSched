@@ -2,7 +2,7 @@
 
 LearnSched is a Python project for simulating classic CPU scheduling algorithms and evaluating CPU-burst prediction methods.
 
-> **Project status:** Day 1 setup. The simulator and evaluation features are planned; no benchmark results are claimed yet.
+> **Project status:** The process/workload model, classic schedulers, benchmark schemas, and burst-prediction evaluation code are implemented on separate feature branches. No real-workload benchmark results are claimed.
 
 ## Planned scope
 
@@ -22,6 +22,28 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 - A `Workload` preserves process order and requires unique process IDs. Use `fresh_processes()` to get independent state for each scheduler run.
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
 - Linux trace collection is an optional data source and requires Linux. The simulator and tests should remain usable on other platforms.
+
+## Burst prediction evaluation
+
+The evaluator compares the validation-selected model family (linear regression
+or random forest) with an EMA baseline. It splits each process history
+chronologically into 60% train, 20% validation, and 20% test; tasks with fewer
+than four bursts are excluded. Features are built from earlier bursts only,
+model selection uses validation data, and only the selected methods are scored
+on the test split.
+
+Input is a CSV with `process_id,burst_ms` columns, one burst per row in temporal
+order within each process. Use anonymous or synthetic process IDs. The output
+contains aggregate workload/model/split metrics and does not include process
+IDs. For example:
+
+```powershell
+python -m scripts.evaluate_bursts data\bursts.csv results\prediction_metrics.csv --workload-id synthetic-demo
+```
+
+The input CSV is not included in the repository. See
+[prediction_methodology.md](docs/prediction_methodology.md) for the evaluation
+protocol and [benchmark_schema.md](docs/benchmark_schema.md) for output fields.
 
 ## Setup
 
