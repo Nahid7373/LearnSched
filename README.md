@@ -2,7 +2,7 @@
 
 LearnSched is a Python project for simulating classic CPU scheduling algorithms and evaluating CPU-burst prediction methods.
 
-> **Project status:** The process/workload model and classic schedulers are implemented. Prediction and evaluation features are planned; no benchmark results are claimed yet.
+> **Project status:** The process/workload model, classic and EMA-predictive schedulers, benchmark schemas, and burst-prediction evaluation are implemented on separate feature branches. Synthetic generation and workload CSV input are available. No real-workload benchmark results are claimed.
 
 ## Planned scope
 
@@ -22,6 +22,8 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 - A `Workload` preserves process order and requires unique process IDs. Use `fresh_processes()` to get independent state for each scheduler run.
 - Each scheduler run uses fresh process copies and returns per-process metrics plus CPU timeline segments. Empty workloads have undefined (`None`) average metrics.
 - FCFS, SJF, and Priority are non-preemptive; SRTF and Round Robin are preemptive. Round Robin requires a positive integer time quantum. Ties preserve arrival order and then input order.
+- Predictive SJF orders ready jobs by EMA-estimated burst duration; predictive SRTF orders by predicted remaining duration. Estimates are rounded down to at least 1 ms for the integer simulation clock. Actual burst lengths are used only to simulate completion and report metrics. Missing process history uses the configured cold-start estimate.
+- Workload CSV input requires `process_id`, `arrival_ms`, and `burst_ms`; `priority` is optional and defaults to zero. Times are integer milliseconds.
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
 - Linux trace collection is an optional data source and requires Linux. The simulator and tests should remain usable on other platforms.
 
@@ -54,6 +56,19 @@ data/       Input workloads and traces
 results/    Reproducible experiment outputs
 docs/       Design and project documentation
 ```
+
+## Synthetic workload input
+
+Generate a reproducible workload CSV with a local random seed:
+
+```powershell
+python -m scripts.generate_workload data\workload.csv --count 10 --seed 42
+```
+
+Load that CSV in Python with `load_workload_csv("data/workload.csv")`. The same
+seed and options produce the same workload. The CSV reader also accepts
+anonymized or converted trace workloads that follow the documented schema; the
+project does not collect live Linux traces.
 
 ## Contributors
 

@@ -1,7 +1,9 @@
 import unittest
+import tempfile
+from pathlib import Path
 
 from simulator.process import Process
-from simulator.workload import Workload
+from simulator.workload import Workload, load_workload_csv
 
 
 class WorkloadTests(unittest.TestCase):
@@ -33,6 +35,43 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(second_run[0].remaining_time, 3)
         self.assertIsNone(second_run[0].completion_time)
         self.assertEqual(original.remaining_time, 3)
+
+    def test_csv_loader_accepts_bom_and_optional_priority(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "workload.csv"
+            path.write_text(
+                "\ufeffprocess_id,arrival_ms,burst_ms,priority\nP1,0,5,2\nP2,3,1,\n",
+                encoding="utf-8",
+            )
+
+            workload = load_workload_csv(path)
+
+        self.assertEqual(
+            [
+                (process.pid, process.arrival_time, process.burst_time, process.priority)
+                for process in workload.processes
+            ],
+            [("P1", 0, 5, 2), ("P2", 3, 1, 0)],
+        )
+
+    def test_csv_loader_validates_required_columns_and_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "workload.csv"
+            path.write_text("process_id,burst_ms\nP1,5\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "must include"):
+                load_workload_csv(path)
+
+            path.write_text(
+                "process_id,arrival_ms,burst_ms\nP1,1.5,5\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "must be an integer"):
+                load_workload_csv(path)
+
+            path.write_text(
+                "process_id,arrival_ms,burst_ms\nP1,0,0\n", encoding="utf-8"
+            )
+            with self.assertRaises(ValueError):
+                load_workload_csv(path)
 
 
 if __name__ == "__main__":
