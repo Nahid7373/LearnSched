@@ -92,6 +92,14 @@ seed and options produce the same workload. The CSV reader also accepts
 anonymized or converted trace workloads that follow the documented schema; the
 project does not collect live Linux traces.
 
+## Scheduler comparison
+
+Run all five classic algorithms on the same workload CSV:
+
+```powershell
+python -m scripts.compare_schedulers data\workload.csv results\scheduler_metrics.csv --round-robin-quantum 4
+```
+
 ## Contributors
 
 Nahid and Sadaf will work in separate feature branches, review each other's pull requests, and share integration and final validation. Contributions will be credited based on the work actually completed.
