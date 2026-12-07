@@ -1,0 +1,6 @@
+workload_id,model,split,sample_count,mae_ms,rmse_ms
+fresh-proc-capture,linear_regression,validation,188,5.654376556116207,9.178962515773208
+fresh-proc-capture,random_forest,validation,188,6.318252340409931,10.431623047802042
+fresh-proc-capture,ema_alpha_0.1,validation,188,5.4257451265398355,8.87436030952694
+fresh-proc-capture,linear_regression,test,194,6.224730775693642,14.79533232298305
+fresh-proc-capture,ema_alpha_0.1,test,194,5.666987761274563,13.928221572453332

@@ -23,6 +23,19 @@ Keep the trace in a private location and copy only the anonymized CSV if needed.
 The project evaluator requires Python 3.13 or newer; the collector itself uses
 only the Python standard library.
 
+## Fresh capture result
+
+The 2026-12-07 Ubuntu VM capture used the command above with a 60-second
+duration and 100 ms interval. It produced 962 positive deltas for 40 anonymous
+processes over 599 samples, with zero skipped proc reads. After copying the CSV
+to `data/processed/proc_bursts.csv`, the evaluator reported 20 eligible and 20
+excluded process histories. On the 194-burst test split, EMA (alpha 0.1)
+achieved 5.667 ms MAE / 13.928 ms RMSE, compared with 6.225 ms / 14.795 ms for
+the validation-selected linear regression model. This is one VM capture and
+should be treated as illustrative only; it does not establish a general model
+winner. The aggregate results are in
+[`../results/proc_prediction_metrics.csv`](../results/proc_prediction_metrics.csv).
+
 ## What the measurements mean
 
 `/proc/<pid>/stat` exposes cumulative CPU-time counters in clock ticks. The
