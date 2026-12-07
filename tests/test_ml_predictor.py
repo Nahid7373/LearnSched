@@ -26,6 +26,32 @@ class MLBurstPredictorTests(unittest.TestCase):
 
         self.assertAlmostEqual(predictor.predict([100.0]), 100.0)
 
+    def test_linear_regression_bounds_extreme_predictions_to_training_range(self):
+        sequences = {
+            f"task-{task}": [
+                float((task + 1) * (step % 7 + 1))
+                for step in range(40)
+            ]
+            for task in range(4)
+        }
+        sequences["task-0"][23] = 10429.8
+        training_sequences = [
+            sequence[:24] for sequence in sequences.values()
+        ]
+        predictor = MLBurstPredictor("linear_regression")
+        predictor.train(training_sequences)
+
+        prediction = predictor.predict(sequences["task-0"][:24])
+        training_durations = [
+            burst
+            for sequence in training_sequences
+            for burst in sequence
+        ]
+
+        self.assertTrue(math.isfinite(prediction))
+        self.assertGreaterEqual(prediction, min(training_durations))
+        self.assertLessEqual(prediction, max(training_durations))
+
     def test_random_forest_is_deterministic_and_positive(self):
         sequences = [[10.0, 15.0, 20.0], [5.0, 8.0, 12.0]]
         first = MLBurstPredictor("random_forest")

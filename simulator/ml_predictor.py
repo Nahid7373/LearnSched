@@ -29,6 +29,8 @@ class MLBurstPredictor:
             )
         self.extractor = BurstFeatureExtractor()
         self.is_trained = False
+        self.log_target_bounds: tuple[float, float] | None = None
+        self.target_duration_bounds: tuple[float, float] | None = None
 
     def train(
         self,
@@ -41,6 +43,7 @@ class MLBurstPredictor:
 
         features: list[list[float]] = []
         targets: list[float] = []
+        target_durations: list[float] = []
         for sequence_index, sequence in enumerate(sequences):
             nice = nice_values[sequence_index] if nice_values is not None else 0
             history: list[float] = []
@@ -49,12 +52,18 @@ class MLBurstPredictor:
                 if history:
                     features.append(self.extractor.feature_vector(history, nice=nice))
                     targets.append(math.log(target))
+                    target_durations.append(target)
                 history.append(target)
 
         if not features:
             raise ValueError("training requires at least one sequence with two bursts")
 
         self.model.fit(np.asarray(features, dtype=float), np.asarray(targets, dtype=float))
+        self.log_target_bounds = (min(targets), max(targets))
+        self.target_duration_bounds = (
+            min(target_durations),
+            max(target_durations),
+        )
         self.is_trained = True
 
     def predict(self, history: Sequence[Real], nice: Real = 0) -> float:
@@ -66,10 +75,22 @@ class MLBurstPredictor:
         )
         if not math.isfinite(predicted_log_burst):
             raise ValueError("model returned a non-finite log burst prediction")
+        if self.model_type == "linear_regression":
+            if self.log_target_bounds is None:
+                raise RuntimeError("linear predictor is missing its training target bounds")
+            lower_bound, upper_bound = self.log_target_bounds
+            predicted_log_burst = min(
+                max(predicted_log_burst, lower_bound), upper_bound
+            )
         try:
             prediction = math.exp(predicted_log_burst)
         except OverflowError as error:
             raise ValueError("predicted burst is too large to represent") from error
+        if self.model_type == "linear_regression":
+            if self.target_duration_bounds is None:
+                raise RuntimeError("linear predictor is missing its training duration bounds")
+            lower_bound, upper_bound = self.target_duration_bounds
+            prediction = min(max(prediction, lower_bound), upper_bound)
         if not math.isfinite(prediction) or prediction <= 0.0:
             raise ValueError("model returned an invalid burst prediction")
         return prediction

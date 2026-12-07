@@ -18,13 +18,15 @@ ALGORITHMS = {
 }
 
 
-def compare_workload(workload, *, round_robin_quantum: int = 2):
+def compare_workload(
+    workload, *, round_robin_quantum: int = 2, workload_id: str = "input"
+):
     rows = []
     for name, factory in ALGORITHMS.items():
         result = factory(round_robin_quantum).schedule(workload)
         rows.append(
             {
-                "workload_id": "input",
+                "workload_id": workload_id,
                 "algorithm": name,
                 "process_count": len(workload.processes),
                 "average_waiting_ms": result.average_waiting_time,

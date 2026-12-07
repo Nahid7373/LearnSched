@@ -1,0 +1,6 @@
+workload_id,model,split,sample_count,mae_ms,rmse_ms
+linux-perf-cpu_active,linear_regression,validation,1738,1.1612083168600764,6.485228798710303
+linux-perf-cpu_active,random_forest,validation,1738,0.3304135022444132,0.9960666427663395
+linux-perf-cpu_active,ema_alpha_0.3,validation,1738,0.39874305607466687,1.0330221391981813
+linux-perf-cpu_active,random_forest,test,1768,0.45916378320046797,2.0817108854101494
+linux-perf-cpu_active,ema_alpha_0.3,test,1768,0.5474493377251708,2.0387945979286246
