@@ -25,7 +25,7 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 - Predictive SJF orders ready jobs by EMA-estimated burst duration; predictive SRTF orders by predicted remaining duration. Estimates are rounded down to at least 1 ms for the integer simulation clock. Actual burst lengths are used only to simulate completion and report metrics. Missing process history uses the configured cold-start estimate.
 - Workload CSV input requires `process_id`, `arrival_ms`, and `burst_ms`; `priority` is optional and defaults to zero. Times are integer milliseconds.
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
-- Linux trace collection is an optional data source and requires Linux. The simulator and tests should remain usable on other platforms.
+- The optional `/proc` trace collector requires Linux and uses only the Python standard library. The simulator and tests remain usable on other platforms.
 
 ## Burst prediction evaluation
 
@@ -90,7 +90,9 @@ python -m scripts.generate_workload data\workload.csv --count 10 --seed 42
 Load that CSV in Python with `load_workload_csv("data/workload.csv")`. The same
 seed and options produce the same workload. The CSV reader also accepts
 anonymized or converted trace workloads that follow the documented schema; the
-project does not collect live Linux traces.
+optional Linux collector is documented in
+[trace_collection.md](docs/trace_collection.md). It records sampled CPU-time
+deltas rather than exact scheduler dispatch-to-block bursts.
 
 ## Scheduler comparison
 
