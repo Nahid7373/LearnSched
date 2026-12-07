@@ -1,6 +1,7 @@
-workload_id,algorithm,process_count,average_waiting_ms,average_turnaround_ms,average_response_ms
-synthetic_seed_42,fcfs,10,34.3,42.2,34.3
-synthetic_seed_42,sjf,10,19.4,27.3,19.4
-synthetic_seed_42,srtf,10,13.7,21.6,9.1
-synthetic_seed_42,round_robin,10,29.1,37.0,10.9
-synthetic_seed_42,priority,10,28.6,36.5,28.6
+workload_id,algorithm,process_count,average_waiting_ms,average_turnaround_ms,average_response_ms,prediction_mae_ms,prediction_rmse_ms
+synthetic_seed_42,fcfs,10,34.3,42.2,34.3,,
+synthetic_seed_42,sjf,10,19.4,27.3,19.4,,
+synthetic_seed_42,srtf,10,13.7,21.6,9.1,,
+synthetic_seed_42,round_robin,10,29.1,37.0,10.9,,
+synthetic_seed_42,priority,10,28.6,36.5,28.6,,
+synthetic_seed_42,predictive_sjf,10,34.3,42.2,34.3,6.5,7.021395872616783

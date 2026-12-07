@@ -1,6 +1,8 @@
 import csv
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 from scripts.run_all import load_perf_burst_sequences, run_all
@@ -50,14 +52,27 @@ class RunAllTests(unittest.TestCase):
                                     (task + sequence + 1) * 1000,
                                 ]
                             )
+            proc_path = project_root / "data/processed/proc_bursts.csv"
+            with proc_path.open("w", newline="", encoding="utf-8") as file:
+                writer = csv.writer(file)
+                writer.writerow(["process_id", "burst_ms"])
+                for task in range(4):
+                    for sequence in range(4):
+                        writer.writerow(
+                            [f"P{task:04d}", (task + sequence + 1) * 2.0]
+                        )
 
-            output_dir = run_all(project_root)
+            console = StringIO()
+            with redirect_stdout(console):
+                output_dir = run_all(project_root)
+            output = console.getvalue()
 
             expected_files = {
                 "synthetic_scheduler_workload.csv",
                 "scheduler_metrics.csv",
                 "cpu_active_prediction_metrics.csv",
                 "interactive_prediction_metrics.csv",
+                "proc_capture_prediction_metrics.csv",
             }
             self.assertEqual(
                 {path.name for path in output_dir.iterdir()},
@@ -66,14 +81,27 @@ class RunAllTests(unittest.TestCase):
             with (output_dir / "scheduler_metrics.csv").open(
                 newline="", encoding="utf-8"
             ) as file:
-                self.assertEqual(len(list(csv.DictReader(file))), 5)
-            for name in ("cpu_active", "interactive"):
+                scheduler_rows = list(csv.DictReader(file))
+            self.assertEqual(len(scheduler_rows), 6)
+            self.assertEqual(scheduler_rows[-1]["algorithm"], "predictive_sjf")
+            for name in ("cpu_active", "interactive", "proc_capture"):
                 with (output_dir / f"{name}_prediction_metrics.csv").open(
                     newline="", encoding="utf-8"
                 ) as file:
                     rows = list(csv.DictReader(file))
                 self.assertEqual(len(rows), 5)
                 self.assertNotIn("T000000", str(rows))
+            self.assertIn("LEARNSCHED - COMPLETE DEMO", output)
+            self.assertIn("Waiting", output)
+            self.assertIn("Turnaround", output)
+            self.assertIn("Response", output)
+            self.assertIn("Predictive SJF", output)
+            self.assertIn("PREDICTION EVALUATION - CPU ACTIVE", output)
+            self.assertIn("PREDICTION EVALUATION - INTERACTIVE", output)
+            self.assertIn("PREDICTION EVALUATION - FRESH PROCFS CAPTURE", output)
+            self.assertIn("MAE (ms)", output)
+            self.assertIn("RMSE (ms)", output)
+            self.assertIn("All experiment outputs are in", output)
 
 
 if __name__ == "__main__":

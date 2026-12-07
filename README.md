@@ -111,17 +111,19 @@ sampled CPU-time deltas, not exact scheduler dispatch-to-block bursts.
 ## Run the available demonstrations
 
 Run the scheduler comparison and prediction evaluations for both bundled
-anonymized perf-sched captures with one command:
+anonymized perf-sched captures and the fresh `/proc` trace with one command:
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_all
 ```
 
 The runner generates a deterministic 10-process synthetic scheduler workload,
-compares FCFS, SJF, SRTF, Round Robin (quantum 4), and Priority, then evaluates
-the CPU-active and interactive captures. It writes the workload and three
-aggregate reports under `results/run_all/`. The command does not run unit tests
-or collect a new Linux trace; run tests separately using the command below.
+compares FCFS, SJF, SRTF, Round Robin (quantum 4), Priority, and Predictive SJF,
+then evaluates the CPU-active, interactive, and fresh `/proc` captures. It
+writes the workload and four aggregate reports under `results/run_all/` and
+prints scheduler averages plus validation/test prediction MAE and RMSE directly
+in a formatted terminal summary. The command does not run unit tests or collect
+a new Linux trace; run tests separately using the command below.
 
 ## Setup
 

@@ -5,10 +5,13 @@ import csv
 import math
 from pathlib import Path
 
-from scripts.compare_schedulers import compare_workload, write_rows
-from scripts.evaluate_bursts import write_report
+from scripts.compare_predictive_schedulers import (
+    compare_workload as compare_predictive_workload,
+    write_rows as write_scheduler_rows,
+)
+from scripts.evaluate_bursts import load_burst_csv, write_report
 from scripts.generate_workload import write_workload_csv
-from simulator.evaluation import evaluate_burst_sequences
+from simulator.evaluation import EvaluationReport, evaluate_burst_sequences
 from simulator.synthetic import generate_synthetic_workload
 
 
@@ -17,6 +20,41 @@ PERF_DATASETS = {
     "cpu_active": Path("data/processed/perf_sched_workloads/cpu_active.csv"),
     "interactive": Path("data/processed/perf_sched_workloads/interactive.csv"),
 }
+
+
+def print_prediction_report(
+    workload_id: str, report: EvaluationReport, output_path: Path
+) -> None:
+    display_workload = (
+        workload_id.replace("linux-perf-", "")
+        .replace("fresh-proc-capture", "fresh procfs capture")
+        .replace("_", " ")
+        .upper()
+    )
+    print(
+        f"\nPREDICTION EVALUATION - {display_workload} "
+        f"({report.eligible_task_count} eligible, "
+        f"{report.excluded_task_count} excluded tasks)"
+    )
+    print(
+        f"Validation selected {report.selected_ml_model.replace('_', ' ')} "
+        f"and EMA alpha={report.selected_ema_alpha:.1f}."
+    )
+    print(
+        f"{'Model':<23} | {'Split':<10} | {'Bursts':>6} | "
+        f"{'MAE (ms)':>10} | {'RMSE (ms)':>10}"
+    )
+    print("-" * 75)
+    for row in report.rows:
+        if row.model.startswith("ema_alpha_"):
+            model = f"EMA (alpha {row.model.rsplit('_', 1)[1]})"
+        else:
+            model = row.model.replace("_", " ").title()
+        print(
+            f"{model:<23} | {row.split:<10} | {row.sample_count:>6} | "
+            f"{row.mae_ms:>10.3f} | {row.rmse_ms:>10.3f}"
+        )
+    print(f"CSV: {output_path}")
 
 
 def load_perf_burst_sequences(path: Path) -> dict[str, list[float]]:
@@ -77,12 +115,43 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
     workload = generate_synthetic_workload(10, seed=42)
     workload_path = output_dir / "synthetic_scheduler_workload.csv"
     write_workload_csv(workload_path, workload)
-    scheduler_rows = compare_workload(
+    scheduler_rows, _ = compare_predictive_workload(
         workload, round_robin_quantum=4, workload_id="synthetic_seed_42"
     )
     scheduler_path = output_dir / "scheduler_metrics.csv"
-    write_rows(scheduler_path, scheduler_rows)
-    print(f"Scheduler comparison: {len(scheduler_rows)} algorithms -> {scheduler_path}")
+    write_scheduler_rows(scheduler_path, scheduler_rows)
+
+    algorithm_labels = {
+        "fcfs": "FCFS",
+        "sjf": "SJF",
+        "srtf": "SRTF",
+        "round_robin": "Round Robin",
+        "priority": "Priority",
+        "predictive_sjf": "Predictive SJF",
+    }
+    print("=" * 88)
+    print("LEARNSCHED - COMPLETE DEMO")
+    print("=" * 88)
+    print(f"\n1. SCHEDULER COMPARISON - 10 synthetic processes (seed 42)")
+    print("All scheduler metrics are in milliseconds.")
+    print(
+        f"{'Algorithm':<16} | {'Waiting':>10} | {'Turnaround':>12} | "
+        f"{'Response':>10} | {'Pred MAE':>10} | {'Pred RMSE':>10}"
+    )
+    print("-" * 88)
+    for row in scheduler_rows:
+        algorithm = algorithm_labels[row["algorithm"]]
+        prediction_mae = row["prediction_mae_ms"]
+        prediction_rmse = row["prediction_rmse_ms"]
+        mae_text = f"{prediction_mae:.2f}" if prediction_mae is not None else "-"
+        rmse_text = f"{prediction_rmse:.2f}" if prediction_rmse is not None else "-"
+        print(
+            f"{algorithm:<16} | {row['average_waiting_ms']:>10.2f} | "
+            f"{row['average_turnaround_ms']:>12.2f} | "
+            f"{row['average_response_ms']:>10.2f} | "
+            f"{mae_text:>10} | {rmse_text:>10}"
+        )
+    print(f"Scheduler CSV: {scheduler_path}")
 
     for workload_id, relative_path in PERF_DATASETS.items():
         input_path = project_root / relative_path
@@ -92,14 +161,18 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
         )
         report_path = output_dir / f"{workload_id}_prediction_metrics.csv"
         write_report(report_path, report.rows)
-        print(
-            f"{workload_id}: {report.eligible_task_count} eligible tasks "
-            f"({report.excluded_task_count} excluded), selected "
-            f"{report.selected_ml_model} and EMA alpha="
-            f"{report.selected_ema_alpha:.1f} -> {report_path}"
-        )
+        print_prediction_report(f"linux-perf-{workload_id}", report, report_path)
 
-    print(f"All experiment outputs are in {output_dir}")
+    proc_trace_path = project_root / "data/processed/proc_bursts.csv"
+    proc_sequences = load_burst_csv(proc_trace_path)
+    proc_report = evaluate_burst_sequences(
+        proc_sequences, workload_id="fresh-proc-capture"
+    )
+    proc_report_path = output_dir / "proc_capture_prediction_metrics.csv"
+    write_report(proc_report_path, proc_report.rows)
+    print_prediction_report("fresh-proc-capture", proc_report, proc_report_path)
+
+    print(f"\nAll experiment outputs are in {output_dir}")
     return output_dir
 
 
