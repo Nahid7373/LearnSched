@@ -12,7 +12,7 @@ from simulator.ml_predictor import MLBurstPredictor
 
 
 ML_MODEL_TYPES = ("linear_regression", "random_forest")
-EMA_ALPHA_CANDIDATES = tuple(index / 10 for index in range(11))
+EMA_ALPHA_CANDIDATES = tuple(index / 10 for index in range(1, 11))
 
 
 @dataclass(frozen=True)

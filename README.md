@@ -27,6 +27,15 @@ LearnSched is a Python project for simulating classic CPU scheduling algorithms 
 - Prediction features for a burst may use only earlier bursts from that process; evaluation splits must preserve time order.
 - The optional `/proc` trace collector requires Linux and uses only the Python standard library. The simulator and tests remain usable on other platforms.
 
+## Why SJF is optimal but not implementable
+
+With all jobs ready and burst lengths known, SJF minimizes average waiting time.
+For jobs A=3 ms and B=8 ms, SJF runs A first: waits are 0 and 3 ms (average 1.5 ms).
+Running B first makes waits 0 and 8 ms (average 4 ms).
+A real OS cannot know each process's future CPU-burst length in advance, so exact SJF is impractical.
+LearnSched predicts bursts with EMA, linear regression, or random forest to estimate that ordering.
+Actual bursts provide the SJF oracle for evaluation; prediction-based scheduling orders jobs by estimates.
+
 ## Burst prediction evaluation
 
 The evaluator compares the validation-selected model family (linear regression
@@ -63,13 +72,12 @@ held-out bursts after validation-based model selection.
 | Workload | Eligible / excluded tasks | Test bursts | Selected EMA alpha | RF test MAE (us) | EMA test MAE (us) | RF test RMSE (us) | EMA test RMSE (us) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | CPU-active | 84 / 44 | 1,768 | 0.3 | 459.164 | 547.449 | 2,081.711 | 2,038.795 |
-| Interactive | 109 / 50 | 3,461 | 0.0 | 307.656 | 451.113 | 1,805.110 | 1,812.174 |
+| Interactive | 109 / 50 | 3,461 | 0.8 | 307.656 | 433.735 | 1,805.110 | 2,150.290 |
 
-Random Forest had lower test MAE on both captures. Its RMSE was slightly higher
-than EMA on CPU-active and slightly lower on interactive; these two captures
-do not establish a universal winner. These results use the current project's
-evaluator and should not be combined with archived reports from a different
-evaluation implementation.
+Random Forest had lower test MAE on both captures, while its RMSE was higher
+than EMA on both. These two captures do not establish a universal winner.
+These results use the current project's evaluator and should not be combined
+with archived reports from a different evaluation implementation.
 
 The reproducible runner uses minimized inputs under
 `data/processed/perf_sched_workloads/`, containing only anonymous task labels,
@@ -136,6 +144,8 @@ Linux trace; run tests separately using the command below.
 ## Setup
 
 Python 3.13 or newer is required.
+
+To reproduce the pinned runtime dependency set, install [`requirements.lock`](requirements.lock) with `python -m pip install -r requirements.lock` before `python -m pip install -e .`.
 
 ```powershell
 py -3.13 -m venv .venv
