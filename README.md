@@ -120,10 +120,18 @@ anonymized perf-sched captures and the fresh `/proc` trace with one command:
 The runner generates a deterministic 10-process synthetic scheduler workload,
 compares FCFS, SJF, SRTF, Round Robin (quantum 4), Priority, and Predictive SJF,
 then evaluates the CPU-active, interactive, and fresh `/proc` captures. It
-writes the workload and four aggregate reports under `results/run_all/` and
-prints scheduler averages plus validation/test prediction MAE and RMSE directly
-in a formatted terminal summary. The command does not run unit tests or collect
-a new Linux trace; run tests separately using the command below.
+writes the workload, four aggregate reports, and a combined PNG dashboard to
+`results/run_all/`. The dashboard has separate panels for scheduler metrics and
+validation/test prediction MAE and RMSE across all three datasets. To open the
+dashboard after it is saved, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.run_all --show-plots
+```
+
+Without `--show-plots`, the command saves the dashboard and prints its path
+without opening a window. The command does not run unit tests or collect a new
+Linux trace; run tests separately using the command below.
 
 ## Setup
 

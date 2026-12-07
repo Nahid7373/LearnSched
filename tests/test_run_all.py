@@ -73,6 +73,7 @@ class RunAllTests(unittest.TestCase):
                 "cpu_active_prediction_metrics.csv",
                 "interactive_prediction_metrics.csv",
                 "proc_capture_prediction_metrics.csv",
+                "results_dashboard.png",
             }
             self.assertEqual(
                 {path.name for path in output_dir.iterdir()},
@@ -91,6 +92,9 @@ class RunAllTests(unittest.TestCase):
                     rows = list(csv.DictReader(file))
                 self.assertEqual(len(rows), 5)
                 self.assertNotIn("T000000", str(rows))
+            dashboard = (output_dir / "results_dashboard.png").read_bytes()
+            self.assertTrue(dashboard.startswith(b"\x89PNG\r\n\x1a\n"))
+            self.assertGreater(len(dashboard), 10_000)
             self.assertIn("LEARNSCHED - COMPLETE DEMO", output)
             self.assertIn("Waiting", output)
             self.assertIn("Turnaround", output)
@@ -101,6 +105,7 @@ class RunAllTests(unittest.TestCase):
             self.assertIn("PREDICTION EVALUATION - FRESH PROCFS CAPTURE", output)
             self.assertIn("MAE (ms)", output)
             self.assertIn("RMSE (ms)", output)
+            self.assertIn("Visual dashboard:", output)
             self.assertIn("All experiment outputs are in", output)
 
 

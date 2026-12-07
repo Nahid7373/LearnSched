@@ -3,7 +3,12 @@
 import argparse
 import csv
 import math
+from collections.abc import Sequence
 from pathlib import Path
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+from matplotlib.axes import Axes
 
 from scripts.compare_predictive_schedulers import (
     compare_workload as compare_predictive_workload,
@@ -20,6 +25,152 @@ PERF_DATASETS = {
     "cpu_active": Path("data/processed/perf_sched_workloads/cpu_active.csv"),
     "interactive": Path("data/processed/perf_sched_workloads/interactive.csv"),
 }
+
+
+def format_model_name(model: str) -> str:
+    if model.startswith("ema_alpha_"):
+        return f"EMA (alpha {model.rsplit('_', 1)[1]})"
+    return model.replace("_", " ").title()
+
+
+def draw_bar_chart(
+    axis: Axes,
+    labels: Sequence[str],
+    values: Sequence[float],
+    colors: Sequence[str],
+    title: str,
+    xlabel: str,
+) -> None:
+    palette = dict(zip(labels, colors))
+    sns.barplot(
+        x=values,
+        y=labels,
+        hue=labels,
+        order=labels,
+        hue_order=labels,
+        palette=palette,
+        dodge=False,
+        legend=False,
+        ax=axis,
+    )
+    axis.set_title(title, fontsize=11, fontweight="bold")
+    axis.set_xlabel(xlabel)
+    axis.set_ylabel("")
+    axis.grid(axis="x", linestyle="--", alpha=0.25)
+    axis.set_axisbelow(True)
+    maximum = max(values, default=0.0)
+    axis.set_xlim(0.0, maximum * 1.25 if maximum > 0.0 else 1.0)
+    for container in axis.containers:
+        axis.bar_label(container, fmt="%.2f", padding=4, fontsize=8)
+
+
+def create_results_dashboard(
+    scheduler_rows: Sequence[dict[str, str | int | float | None]],
+    algorithm_labels: dict[str, str],
+    prediction_reports: Sequence[tuple[str, EvaluationReport]],
+    output_path: Path,
+    show_plots: bool,
+) -> None:
+    sns.set_theme(style="whitegrid", context="notebook")
+    figure = plt.figure(figsize=(18, 18), layout="constrained")
+    grid = figure.add_gridspec(4, 8)
+
+    scheduler_metrics = (
+        ("average_waiting_ms", "Average waiting time"),
+        ("average_turnaround_ms", "Average turnaround time"),
+        ("average_response_ms", "Average response time"),
+    )
+    scheduler_axes = (
+        figure.add_subplot(grid[0, 0:2]),
+        figure.add_subplot(grid[0, 2:4]),
+        figure.add_subplot(grid[0, 4:6]),
+        figure.add_subplot(grid[0, 6:8]),
+    )
+    scheduler_colors = sns.color_palette(
+        "deep", n_colors=len(scheduler_rows)
+    ).as_hex()
+    for axis, (metric, title) in zip(scheduler_axes[:3], scheduler_metrics):
+        labels: list[str] = []
+        values: list[float] = []
+        for row in scheduler_rows:
+            algorithm = row["algorithm"]
+            value = row[metric]
+            if not isinstance(algorithm, str) or not isinstance(
+                value, (int, float)
+            ):
+                raise ValueError(f"Invalid scheduler chart row for {metric}")
+            labels.append(algorithm_labels[algorithm])
+            values.append(float(value))
+        draw_bar_chart(
+            axis,
+            labels,
+            values,
+            scheduler_colors,
+            title,
+            "Milliseconds",
+        )
+
+    predictive_row = next(
+        row for row in scheduler_rows if row["algorithm"] == "predictive_sjf"
+    )
+    prediction_mae = predictive_row["prediction_mae_ms"]
+    prediction_rmse = predictive_row["prediction_rmse_ms"]
+    if not isinstance(prediction_mae, (int, float)) or not isinstance(
+        prediction_rmse, (int, float)
+    ):
+        raise ValueError("Predictive SJF must include prediction error metrics")
+    draw_bar_chart(
+        scheduler_axes[3],
+        ["MAE", "RMSE"],
+        [float(prediction_mae), float(prediction_rmse)],
+        ["#4C78A8", "#F58518"],
+        "Predictive SJF prediction error",
+        "Milliseconds",
+    )
+
+    split_colors = {"validation": "#4C78A8", "test": "#F58518"}
+    for row_index, (workload_id, report) in enumerate(
+        prediction_reports, start=1
+    ):
+        display_workload = (
+            workload_id.replace("linux-perf-", "")
+            .replace("fresh-proc-capture", "fresh procfs capture")
+            .replace("_", " ")
+            .title()
+        )
+        labels = [
+            f"{format_model_name(row.model)} - {row.split.title()}"
+            for row in report.rows
+        ]
+        colors = [split_colors[row.split] for row in report.rows]
+        for metric_index, (title, values) in enumerate(
+            (
+                ("MAE", [row.mae_ms for row in report.rows]),
+                ("RMSE", [row.rmse_ms for row in report.rows]),
+            )
+        ):
+            axis = figure.add_subplot(
+                grid[row_index, 0:4]
+                if metric_index == 0
+                else grid[row_index, 4:8]
+            )
+            draw_bar_chart(
+                axis,
+                labels,
+                values,
+                colors,
+                f"{display_workload} - {title}",
+                f"{title} (milliseconds)",
+            )
+    figure.suptitle(
+        "LearnSched - Scheduler and Burst Prediction Results",
+        fontsize=18,
+        fontweight="bold",
+    )
+    figure.savefig(output_path, dpi=180, facecolor="white")
+    if show_plots:
+        plt.show()
+    plt.close(figure)
 
 
 def print_prediction_report(
@@ -46,12 +197,9 @@ def print_prediction_report(
     )
     print("-" * 75)
     for row in report.rows:
-        if row.model.startswith("ema_alpha_"):
-            model = f"EMA (alpha {row.model.rsplit('_', 1)[1]})"
-        else:
-            model = row.model.replace("_", " ").title()
         print(
-            f"{model:<23} | {row.split:<10} | {row.sample_count:>6} | "
+            f"{format_model_name(row.model):<23} | {row.split:<10} | "
+            f"{row.sample_count:>6} | "
             f"{row.mae_ms:>10.3f} | {row.rmse_ms:>10.3f}"
         )
     print(f"CSV: {output_path}")
@@ -107,7 +255,9 @@ def load_perf_burst_sequences(path: Path) -> dict[str, list[float]]:
     return sequences
 
 
-def run_all(project_root: Path = PROJECT_ROOT) -> Path:
+def run_all(
+    project_root: Path = PROJECT_ROOT, *, show_plots: bool = False
+) -> Path:
     """Generate scheduler and prediction reports from bundled inputs."""
     output_dir = project_root / "results" / "run_all"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -153,6 +303,7 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
         )
     print(f"Scheduler CSV: {scheduler_path}")
 
+    prediction_reports: list[tuple[str, EvaluationReport]] = []
     for workload_id, relative_path in PERF_DATASETS.items():
         input_path = project_root / relative_path
         sequences = load_perf_burst_sequences(input_path)
@@ -162,6 +313,7 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
         report_path = output_dir / f"{workload_id}_prediction_metrics.csv"
         write_report(report_path, report.rows)
         print_prediction_report(f"linux-perf-{workload_id}", report, report_path)
+        prediction_reports.append((f"linux-perf-{workload_id}", report))
 
     proc_trace_path = project_root / "data/processed/proc_bursts.csv"
     proc_sequences = load_burst_csv(proc_trace_path)
@@ -171,6 +323,17 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
     proc_report_path = output_dir / "proc_capture_prediction_metrics.csv"
     write_report(proc_report_path, proc_report.rows)
     print_prediction_report("fresh-proc-capture", proc_report, proc_report_path)
+    prediction_reports.append(("fresh-proc-capture", proc_report))
+
+    dashboard_path = output_dir / "results_dashboard.png"
+    create_results_dashboard(
+        scheduler_rows,
+        algorithm_labels,
+        prediction_reports,
+        dashboard_path,
+        show_plots,
+    )
+    print(f"\nVisual dashboard: {dashboard_path}")
 
     print(f"\nAll experiment outputs are in {output_dir}")
     return output_dir
@@ -178,8 +341,13 @@ def run_all(project_root: Path = PROJECT_ROOT) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    run_all()
+    parser.add_argument(
+        "--show-plots",
+        action="store_true",
+        help="open the generated results dashboard after saving it",
+    )
+    arguments = parser.parse_args()
+    run_all(show_plots=arguments.show_plots)
 
 
 if __name__ == "__main__":
