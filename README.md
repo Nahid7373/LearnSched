@@ -100,6 +100,26 @@ Run all five classic algorithms on the same workload CSV:
 python -m scripts.compare_schedulers data\workload.csv results\scheduler_metrics.csv --round-robin-quantum 4
 ```
 
+For a combined classic-versus-predictive comparison, run:
+
+```powershell
+python -m scripts.compare_predictive_schedulers data\workload.csv results\predictive_scheduler_metrics.csv --round-robin-quantum 4
+```
+
+This compares FCFS, SJF, SRTF, Round Robin, Priority, and EMA-predictive SJF
+on the same workload. It prints a text Gantt chart with idle gaps and
+per-process metrics for every algorithm. The aggregate CSV includes average
+waiting, turnaround, and response times, plus MAE and RMSE for Predictive SJF's
+burst estimates. To use prior bursts instead of the configured cold-start
+estimate, pass `--history-csv` with `process_id,burst_ms` rows in chronological
+order. Only the aggregate report is written to CSV; process identifiers are not
+included in it.
+
+## Future work
+
+Page replacement, Banker's algorithm, a web dashboard, and a real Linux
+scheduler using sched_ext/eBPF are intentionally outside this project's scope.
+
 ## Contributors
 
 Nahid and Sadaf will work in separate feature branches, review each other's pull requests, and share integration and final validation. Contributions will be credited based on the work actually completed.

@@ -49,6 +49,49 @@ def _mean(values: Iterable[int]) -> float | None:
     return sum(values) / len(values)
 
 
+def format_gantt_chart(result: ScheduleResult) -> str:
+    """Render schedule segments as labeled intervals, including idle gaps."""
+    intervals: list[tuple[str, int, int]] = []
+    current_time = 0
+    for segment in result.segments:
+        if segment.start_time < current_time or segment.end_time <= segment.start_time:
+            raise ValueError("schedule segments must be ordered with positive duration")
+        if segment.start_time > current_time:
+            intervals.append(("IDLE", current_time, segment.start_time))
+        intervals.append((segment.pid, segment.start_time, segment.end_time))
+        current_time = segment.end_time
+
+    if not intervals:
+        return "(empty schedule)"
+    return " ".join(
+        f"[{start_time}, {end_time}) {pid}"
+        for pid, start_time, end_time in intervals
+    )
+
+
+def format_schedule_report(result: ScheduleResult) -> str:
+    """Render the Gantt chart and per-process metrics as readable text."""
+    lines = [format_gantt_chart(result), "PID | Waiting | Turnaround | Response"]
+    for process in result.processes:
+        lines.append(
+            f"{process.pid} | {process.waiting_time} | "
+            f"{process.turnaround_time} | {process.response_time}"
+        )
+    lines.extend(
+        [
+            "Average | "
+            f"{_format_average(result.average_waiting_time)} | "
+            f"{_format_average(result.average_turnaround_time)} | "
+            f"{_format_average(result.average_response_time)}"
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _format_average(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.2f}"
+
+
 def _append_segment(
     segments: list[Segment], pid: str, start_time: int, end_time: int
 ) -> None:
