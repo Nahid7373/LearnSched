@@ -100,6 +100,26 @@ class RunAllTests(unittest.TestCase):
             self.assertIn("Turnaround", output)
             self.assertIn("Response", output)
             self.assertIn("Predictive SJF", output)
+            additional_row = output.index(
+                "ADDITIONAL SCHEDULER ROW - Predictive SJF (with history)"
+            )
+            self.assertLess(output.index("Scheduler CSV:"), additional_row)
+            self.assertLess(
+                additional_row,
+                output.index("PREDICTION EVALUATION - CPU ACTIVE"),
+            )
+            self.assertRegex(
+                output,
+                r"(?m)^Predictive SJF\s+\|\s+34\.30\s+\|\s+42\.20\s+\|"
+                r"\s+34\.30\s+\|\s+6\.50\s+\|\s+7\.02$",
+            )
+            self.assertIn("seed=4242; 5-8 prior bursts", output)
+            self.assertIn("Per-process predicted vs actual burst (ms)", output)
+            for process_number in range(1, 11):
+                self.assertRegex(
+                    output,
+                    rf"(?m)^P{process_number:04d}\s+\|",
+                )
             self.assertIn("PREDICTION EVALUATION - CPU ACTIVE", output)
             self.assertIn("PREDICTION EVALUATION - INTERACTIVE", output)
             self.assertIn("PREDICTION EVALUATION - FRESH PROCFS CAPTURE", output)

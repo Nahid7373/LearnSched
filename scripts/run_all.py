@@ -16,6 +16,10 @@ from scripts.compare_predictive_schedulers import (
 )
 from scripts.evaluate_bursts import load_burst_csv, write_report
 from scripts.generate_workload import write_workload_csv
+from scripts.predictive_sjf_with_history import (
+    compare_predictive_sjf_with_history,
+    print_history_comparison,
+)
 from simulator.evaluation import EvaluationReport, evaluate_burst_sequences
 from simulator.synthetic import generate_synthetic_workload
 
@@ -302,6 +306,15 @@ def run_all(
             f"{mae_text:>10} | {rmse_text:>10}"
         )
     print(f"Scheduler CSV: {scheduler_path}")
+
+    history_comparison = compare_predictive_sjf_with_history(
+        workload, alpha=0.5, initial_prediction=10.0
+    )
+    print(
+        "History: seed=4242; 5-8 prior bursts per process; "
+        "typical burst scaled by 0.8-1.2; EMA alpha=0.5."
+    )
+    print_history_comparison(history_comparison)
 
     prediction_reports: list[tuple[str, EvaluationReport]] = []
     for workload_id, relative_path in PERF_DATASETS.items():

@@ -8,11 +8,59 @@ from scripts.compare_predictive_schedulers import (
     compare_workload,
     write_rows,
 )
+from scripts.predictive_sjf_with_history import (
+    compare_predictive_sjf_with_history,
+    generate_independent_histories,
+)
 from simulator.process import Process
+from simulator.synthetic import generate_synthetic_workload
 from simulator.workload import Workload
 
 
 class PredictiveSchedulerComparisonTests(unittest.TestCase):
+    def test_synthetic_histories_are_independent_of_current_bursts(self):
+        workload = generate_synthetic_workload(10, seed=42)
+        original_bursts = [
+            process.burst_time for process in workload.processes
+        ]
+        original_histories = generate_independent_histories(workload, seed=4242)
+        changed_workload = Workload.from_processes(
+            [
+                Process(
+                    process.pid,
+                    process.arrival_time,
+                    process.burst_time + 100,
+                    process.priority,
+                )
+                for process in workload.processes
+            ]
+        )
+
+        changed_histories = generate_independent_histories(
+            changed_workload, seed=4242
+        )
+        comparison = compare_predictive_sjf_with_history(workload, seed=4242)
+
+        self.assertEqual(original_histories, changed_histories)
+        self.assertEqual(len(comparison.process_predictions), 10)
+        self.assertTrue(
+            all(
+                5 <= len(history) <= 8
+                for history in original_histories.values()
+            )
+        )
+        self.assertEqual(
+            [
+                prediction.actual_burst_ms
+                for prediction in comparison.process_predictions
+            ],
+            [process.burst_time for process in workload.processes],
+        )
+        self.assertEqual(
+            original_bursts,
+            [process.burst_time for process in workload.processes],
+        )
+
     def test_compares_classic_algorithms_with_predictive_sjf_and_error(self):
         workload = Workload.from_processes(
             [
