@@ -141,6 +141,14 @@ Without `--show-plots`, the command saves the dashboard and prints its path
 without opening a window. The command does not run unit tests or collect a new
 Linux trace; run tests separately using the command below.
 
+The console also prints an additional `Predictive SJF (with history)` comparison
+for the seed-42 workload. It generates 5-8 synthetic prior bursts per process
+from a separate seed (4242), without using the current burst, and applies EMA
+with alpha 0.5 and a 10 ms initial estimate. This illustrative row reports
+27.80/35.70/27.80 ms average waiting/turnaround/response and 6.15/6.79 ms
+prediction MAE/RMSE for the current seed. It is not a real-history result and
+does not change the original six-row scheduler CSV or dashboard.
+
 ## Setup
 
 Python 3.13 or newer is required.
